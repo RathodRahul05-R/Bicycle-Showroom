@@ -206,15 +206,31 @@ class ModelErrorBoundary extends Component {
   }
 }
 
-function Bike({ modelPath }) {
-  const { scene } = useGLTF(modelPath);
+const ALL_MODELS = [
+  '/models/bike.glb',
+  '/models/bike-vortex.glb',
+  '/models/bike-spectra.glb',
+];
 
-  useEffect(() => {
-    scene.scale.set(1, 1, 1);
-    scene.position.set(0, 0, 0);
-    scene.updateMatrixWorld(true);
+// Eagerly preload all GLB models in parallel
+ALL_MODELS.forEach((path) => {
+  try {
+    useGLTF.preload(path, true);
+  } catch (err) {
+    // Ignore preloader exceptions
+  }
+});
 
-    const box = new THREE.Box3().setFromObject(scene);
+function SingleBikeModel({ modelPath, visible }) {
+  const { scene } = useGLTF(modelPath, true);
+
+  const preparedScene = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.scale.set(1, 1, 1);
+    clone.position.set(0, 0, 0);
+    clone.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(clone);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
@@ -223,22 +239,43 @@ function Bike({ modelPath }) {
     const height = size.y || 1;
     const scale = (TARGET_HEIGHT / height) * MODEL_SCALE;
 
-    scene.scale.setScalar(scale);
-    scene.position.set(
+    clone.scale.setScalar(scale);
+    clone.position.set(
       -center.x * scale + MODEL_OFFSET[0],
       -box.min.y * scale + MODEL_OFFSET[1],
       -center.z * scale + MODEL_OFFSET[2]
     );
 
-    scene.traverse((obj) => {
+    clone.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
       }
     });
+
+    return clone;
   }, [scene]);
 
-  return <primitive object={scene} />;
+  return <primitive object={preparedScene} visible={visible} />;
+}
+
+function Bike({ modelPath }) {
+  // If modelPath is custom, include it dynamically alongside ALL_MODELS
+  const modelsToRender = useMemo(() => {
+    return ALL_MODELS.includes(modelPath) ? ALL_MODELS : [...ALL_MODELS, modelPath];
+  }, [modelPath]);
+
+  return (
+    <group>
+      {modelsToRender.map((path) => (
+        <SingleBikeModel
+          key={path}
+          modelPath={path}
+          visible={path === modelPath}
+        />
+      ))}
+    </group>
+  );
 }
 
 function useRadialShadowTexture() {

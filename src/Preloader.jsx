@@ -34,15 +34,27 @@ export default function Preloader() {
       targetRef.current = 100;
     };
 
-    if (document.readyState === 'complete') {
-      finish();
+    if (document.readyState === 'interactive' || document.readyState === 'complete') {
+      const t = setTimeout(finish, 600);
+      window.addEventListener('load', finish);
+      return () => {
+        clearTimeout(t);
+        cancelAnimationFrame(raf);
+        clearInterval(bump);
+        window.removeEventListener('load', finish);
+      };
     } else {
+      window.addEventListener('DOMContentLoaded', () => setTimeout(finish, 600));
       window.addEventListener('load', finish);
     }
+
+    // Safety fallback: Never block user for more than 2 seconds
+    const safetyTimer = setTimeout(finish, 2000);
 
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(bump);
+      clearTimeout(safetyTimer);
       window.removeEventListener('load', finish);
     };
   }, []);
