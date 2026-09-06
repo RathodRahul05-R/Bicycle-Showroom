@@ -8,6 +8,7 @@ import BikeCarouselSection from './BikeCarouselSection';
 import ShopPage from './ShopPage';
 import FindStorePage from './FindStorePage';
 import CartDrawer from './CartDrawer';
+import AnimatedNumber from './AnimatedNumber';
 import { useSectionInView } from './useSectionInView';
 
 
@@ -70,6 +71,7 @@ function HeroBackdrop({ name, color, glow }) {
       <img
         src="/images/rock-pedestal.png"
         alt=""
+        loading="eager"
         className="absolute left-1/2 -translate-x-1/2 w-[1000px] max-w-[78vw] object-contain brightness-50 contrast-125"
         style={{ bottom: '-2vh' }}
       />
@@ -276,7 +278,11 @@ export default function App() {
         <FindStorePage accentColor={BIKES[activeBikeIndex].color} />
       ) : (
         <>
-          <Scene ref={sceneWrapperRef} modelPath={BIKES[activeBikeIndex].model} />
+          <Scene
+            ref={sceneWrapperRef}
+            modelPath={BIKES[activeBikeIndex].model}
+            color={BIKES[activeBikeIndex].color}
+          />
           <HeroBackdrop
             name={BIKES[activeBikeIndex].name}
             color={BIKES[activeBikeIndex].color}
@@ -306,9 +312,9 @@ export default function App() {
             <Fade from="left">
               <div className="absolute left-8 md:left-16 top-44 flex flex-col gap-6 md:gap-10">
                 {[
-                  { value: '45', unit: 'MPH', label: 'Top Speed' },
-                  { value: '60', unit: 'MI', label: 'Range Per Charge' },
-                ].map(({ value, unit, label }) => (
+                  { num: 45, unit: 'MPH', label: 'Top Speed' },
+                  { num: 60, unit: 'MI', label: 'Range Per Charge' },
+                ].map(({ num, unit, label }) => (
                   <div key={label} className="flex items-start gap-4">
                     <span
                       className="w-8 h-px mt-4 shrink-0"
@@ -316,7 +322,9 @@ export default function App() {
                     />
                     <div>
                       <div className="flex items-baseline gap-2">
-                        <span className="font-display text-white text-4xl md:text-6xl leading-none">{value}</span>
+                        <span className="font-display text-white text-4xl md:text-6xl leading-none">
+                          <AnimatedNumber value={num} />
+                        </span>
                         <span className="text-gray-400 text-sm tracking-wide">{unit}</span>
                       </div>
                       <div className="text-gray-500 text-[11px] tracking-[0.25em] uppercase mt-2">{label}</div>
@@ -342,14 +350,16 @@ export default function App() {
             <Fade from="right">
               <div className="absolute right-8 md:right-16 top-44 flex flex-col gap-6 md:gap-10 items-end text-right">
                 {[
-                  { value: '750', unit: 'W', label: 'Motor Power' },
-                  { value: '90', unit: 'NM', label: 'Peak Torque' },
-                ].map(({ value, unit, label }) => (
+                  { num: 750, unit: 'W', label: 'Motor Power' },
+                  { num: 90, unit: 'NM', label: 'Peak Torque' },
+                ].map(({ num, unit, label }) => (
                   <div key={label} className="flex items-start gap-4">
                     <div>
                       <div className="flex items-baseline gap-2 justify-end">
                         <span className="text-gray-400 text-sm tracking-wide">{unit}</span>
-                        <span className="font-display text-white text-4xl md:text-6xl leading-none">{value}</span>
+                        <span className="font-display text-white text-4xl md:text-6xl leading-none">
+                          <AnimatedNumber value={num} />
+                        </span>
                       </div>
                       <div className="text-gray-500 text-[11px] tracking-[0.25em] uppercase mt-2">{label}</div>
                     </div>
@@ -377,25 +387,33 @@ export default function App() {
           </div>
 
           {/* Mobile Clean Layout with Ultra Hover & Active Touch Feedback */}
-          <div className="md:hidden absolute top-20 left-4 right-4 z-20">
+          <div className="md:hidden absolute top-12 xs:top-16 left-3 right-3 sm:left-6 sm:right-6 z-20">
             <Fade from="up">
-              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center transition-all duration-300 hover:scale-[1.02] active:scale-98 cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
-                <div className="grid grid-cols-2 gap-3 border-b border-white/10 pb-4">
-                  <div className="p-2.5 rounded-2xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
-                    <div className="text-2xl font-display text-white group-hover:text-amber-400 transition-colors">45 <span className="text-xs text-gray-400">MPH</span></div>
-                    <div className="text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Top Speed</div>
+              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-3.5 sm:gap-4 text-center transition-all duration-300 hover:scale-[1.01] cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 border-b border-white/10 pb-3.5">
+                  <div className="p-2 sm:p-3 rounded-xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
+                    <div className="text-xl sm:text-2xl font-display text-white group-hover:text-amber-400 transition-colors">
+                      <AnimatedNumber value={45} /> <span className="text-xs text-gray-400">MPH</span>
+                    </div>
+                    <div className="text-[8px] xs:text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Top Speed</div>
                   </div>
-                  <div className="p-2.5 rounded-2xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
-                    <div className="text-2xl font-display text-white group-hover:text-amber-400 transition-colors">60 <span className="text-xs text-gray-400">MI</span></div>
-                    <div className="text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Range</div>
+                  <div className="p-2 sm:p-3 rounded-xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
+                    <div className="text-xl sm:text-2xl font-display text-white group-hover:text-amber-400 transition-colors">
+                      <AnimatedNumber value={60} /> <span className="text-xs text-gray-400">MI</span>
+                    </div>
+                    <div className="text-[8px] xs:text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Range</div>
                   </div>
-                  <div className="p-2.5 rounded-2xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
-                    <div className="text-2xl font-display text-white group-hover:text-amber-400 transition-colors">750 <span className="text-xs text-gray-400">W</span></div>
-                    <div className="text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Motor Power</div>
+                  <div className="p-2 sm:p-3 rounded-xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
+                    <div className="text-xl sm:text-2xl font-display text-white group-hover:text-amber-400 transition-colors">
+                      <AnimatedNumber value={750} /> <span className="text-xs text-gray-400">W</span>
+                    </div>
+                    <div className="text-[8px] xs:text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Motor Power</div>
                   </div>
-                  <div className="p-2.5 rounded-2xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
-                    <div className="text-2xl font-display text-white group-hover:text-amber-400 transition-colors">90 <span className="text-xs text-gray-400">NM</span></div>
-                    <div className="text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Peak Torque</div>
+                  <div className="p-2 sm:p-3 rounded-xl border border-white/5 hover:border-white/30 bg-white/5 hover:bg-white/15 transition-all duration-300 active:scale-95 cursor-pointer">
+                    <div className="text-xl sm:text-2xl font-display text-white group-hover:text-amber-400 transition-colors">
+                      <AnimatedNumber value={90} /> <span className="text-xs text-gray-400">NM</span>
+                    </div>
+                    <div className="text-[8px] xs:text-[9px] uppercase tracking-widest text-gray-400 mt-1 font-medium">Peak Torque</div>
                   </div>
                 </div>
                 <p className="text-gray-300 text-xs leading-relaxed">
@@ -403,13 +421,16 @@ export default function App() {
                   <span className="text-white font-bold">{BIKES[activeBikeIndex].name}</span> moving when the trail gets serious.
                 </p>
                 <button
-                  className="rounded-full py-3 px-7 text-xs font-bold uppercase text-black mx-auto shadow-lg transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+                  className="group/btn relative overflow-hidden rounded-full py-3 px-7 text-xs font-extrabold uppercase text-black mx-auto shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                   style={{
                     backgroundColor: BIKES[activeBikeIndex].color,
-                    boxShadow: `0 0 22px ${BIKES[activeBikeIndex].color}99`,
+                    boxShadow: `0 0 25px ${BIKES[activeBikeIndex].color}cc, inset 0 1px 1px rgba(255,255,255,0.4)`,
                   }}
                 >
-                  See Performance
+                  <span className="relative z-10 flex items-center justify-center gap-1.5 group-hover/btn:tracking-wider transition-all duration-300">
+                    See Performance <span className="group-hover/btn:translate-x-1 transition-transform">→</span>
+                  </span>
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-in-out" />
                 </button>
               </div>
             </Fade>
@@ -430,7 +451,9 @@ export default function App() {
                   />
                 </div>
                 <div className="rounded-2xl bg-white/[0.05] backdrop-blur-sm border border-white/10 px-5 py-4">
-                  <div className="text-white text-3xl font-semibold">32 lbs</div>
+                  <div className="text-white text-3xl font-semibold">
+                    <AnimatedNumber value={32} suffix=" lbs" />
+                  </div>
                   <div className="flex items-center gap-1.5 text-gray-400 text-[10px] tracking-widest uppercase mt-2">
                     <BagIcon />
                     Approx. Weight
@@ -463,27 +486,29 @@ export default function App() {
           </div>
 
           {/* Mobile Clean Layout with Ultra Hover & Active Touch Feedback */}
-          <div className="md:hidden absolute top-20 left-4 right-4 z-20">
+          <div className="md:hidden absolute top-12 xs:top-16 left-3 right-3 sm:left-6 sm:right-6 z-20">
             <Fade from="up">
-              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center transition-all duration-300 hover:scale-[1.02] active:scale-98 cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
-                <h2 className="font-display text-white text-2xl tracking-tight group-hover:text-amber-400 transition-colors">
+              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-4 text-center transition-all duration-300 hover:scale-[1.01] cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
+                <h2 className="font-display text-white text-xl xs:text-2xl sm:text-3xl tracking-tight group-hover:text-amber-400 transition-colors">
                   Dominance on Two Wheels
                 </h2>
-                <div className="flex items-center gap-4 bg-neutral-950/80 p-3.5 rounded-2xl border border-white/10 hover:border-white/30 transition-all duration-300 active:scale-95 cursor-pointer">
+                <div className="flex items-center gap-4 bg-neutral-950/80 p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-white/10 hover:border-white/30 transition-all duration-300 active:scale-95 cursor-pointer">
                   <img
                     src="https://images.unsplash.com/photo-1502904550040-7534597429ae?w=400&q=60"
                     alt="Trail"
-                    className="w-16 h-16 rounded-xl object-cover shrink-0"
+                    className="w-14 h-14 xs:w-16 xs:h-16 rounded-xl object-cover shrink-0"
                   />
                   <div className="text-left">
-                    <div className="text-white text-2xl font-bold">32 lbs</div>
-                    <div className="text-[10px] text-gray-400 uppercase tracking-wider flex items-center gap-1 mt-0.5 font-medium">
+                    <div className="text-white text-xl xs:text-2xl font-bold">
+                      <AnimatedNumber value={32} suffix=" lbs" />
+                    </div>
+                    <div className="text-[9px] xs:text-[10px] text-gray-400 uppercase tracking-wider flex items-center gap-1 mt-0.5 font-medium">
                       <BagIcon /> Approx. Weight
                     </div>
                   </div>
                 </div>
                 <div>
-                  <p className="text-amber-400 text-[10px] uppercase font-bold tracking-widest mb-1">
+                  <p className="text-amber-400 text-[9px] xs:text-[10px] uppercase font-bold tracking-widest mb-1">
                     Featherlight Frame
                   </p>
                   <p className="text-gray-300 text-xs leading-relaxed">
@@ -518,7 +543,9 @@ export default function App() {
                   </div>
                 </div>
                 <div className="rounded-2xl bg-white/[0.05] backdrop-blur-sm border border-white/10 px-5 py-4">
-                  <div className="text-white text-3xl font-semibold">12X</div>
+                  <div className="text-white text-3xl font-semibold">
+                    <AnimatedNumber value={12} suffix="X" />
+                  </div>
                   <div className="flex items-center gap-1.5 text-gray-400 text-[10px] tracking-widest uppercase mt-2">
                     <GearIcon />
                     Speed Shifters
@@ -541,23 +568,25 @@ export default function App() {
           </div>
 
           {/* Mobile Clean Layout with Ultra Hover & Active Touch Feedback */}
-          <div className="md:hidden absolute top-20 left-4 right-4 z-20">
+          <div className="md:hidden absolute top-12 xs:top-16 left-3 right-3 sm:left-6 sm:right-6 z-20">
             <Fade from="up">
-              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center transition-all duration-300 hover:scale-[1.02] active:scale-98 cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
-                <h2 className="font-display text-white text-2xl tracking-tight group-hover:text-amber-400 transition-colors">
+              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-4 text-center transition-all duration-300 hover:scale-[1.01] cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
+                <h2 className="font-display text-white text-xl xs:text-2xl sm:text-3xl tracking-tight group-hover:text-amber-400 transition-colors">
                   Engineered for the Extreme
                 </h2>
-                <div className="bg-neutral-950/80 p-4 rounded-2xl border border-white/10 hover:border-white/30 transition-all duration-300 active:scale-95 cursor-pointer flex items-center justify-around">
+                <div className="bg-neutral-950/80 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-white/10 hover:border-white/30 transition-all duration-300 active:scale-95 cursor-pointer flex items-center justify-around">
                   <div>
-                    <div className="text-2xl font-bold text-white">12X</div>
-                    <div className="text-[10px] text-gray-400 uppercase tracking-widest mt-0.5 flex items-center gap-1 justify-center font-medium">
+                    <div className="text-xl xs:text-2xl font-bold text-white">
+                      <AnimatedNumber value={12} suffix="X" />
+                    </div>
+                    <div className="text-[9px] xs:text-[10px] text-gray-400 uppercase tracking-widest mt-0.5 flex items-center gap-1 justify-center font-medium">
                       <GearIcon /> Speed Shifters
                     </div>
                   </div>
                   <div className="w-px h-10 bg-white/10" />
                   <div className="text-left">
                     <div className="text-xs text-amber-400 font-bold uppercase tracking-wider">Aggressive Geometry</div>
-                    <div className="text-[10px] text-gray-400 mt-1">Tuned for extreme descent</div>
+                    <div className="text-[9px] xs:text-[10px] text-gray-400 mt-1">Tuned for extreme descent</div>
                   </div>
                 </div>
               </div>
@@ -588,13 +617,16 @@ export default function App() {
                   tested across hundreds of miles of real trail — not just a spec sheet.
                 </p>
                 <button
-                  className="rounded-full px-6 py-2.5 text-xs font-semibold tracking-wide uppercase text-white border transition-all hover:bg-white/10"
+                  className="group/btn relative overflow-hidden rounded-full px-6 py-2.5 text-xs font-semibold tracking-wide uppercase text-white border transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                   style={{
                     borderColor: `${BIKES[activeBikeIndex].color}80`,
                     boxShadow: `0 0 18px ${BIKES[activeBikeIndex].color}55`,
                   }}
                 >
-                  Learn More
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    Learn More <span className="group-hover/btn:translate-x-1 transition-transform">→</span>
+                  </span>
+                  <span className="absolute inset-0 bg-white/10 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700" />
                 </button>
               </div>
             </Fade>
@@ -608,13 +640,15 @@ export default function App() {
                   </div>
                   <div className="grid grid-cols-2 gap-y-4 gap-x-3">
                     {[
-                      { value: '12X', label: 'Speed Shifters' },
-                      { value: '160mm', label: 'Travel' },
-                      { value: '29"', label: 'Wheel Size' },
-                      { value: '13.2kg', label: 'Weight' },
-                    ].map(({ value, label }) => (
+                      { num: 12, suffix: 'X', label: 'Speed Shifters' },
+                      { num: 160, suffix: 'mm', label: 'Travel' },
+                      { num: 29, suffix: '"', label: 'Wheel Size' },
+                      { num: 13.2, suffix: 'kg', decimals: 1, label: 'Weight' },
+                    ].map(({ num, suffix, decimals, label }) => (
                       <div key={label}>
-                        <div className="text-white text-xl font-semibold">{value}</div>
+                        <div className="text-white text-xl font-semibold">
+                          <AnimatedNumber value={num} suffix={suffix} decimals={decimals || 0} />
+                        </div>
                         <div className="text-gray-500 text-[9px] tracking-wide uppercase mt-1">{label}</div>
                       </div>
                     ))}
@@ -624,54 +658,65 @@ export default function App() {
                   Precision-tuned components built to survive every drop, jump, and switchback.
                 </p>
                 <button
-                  className="rounded-full px-6 py-2.5 text-xs font-semibold tracking-wide uppercase text-black transition-transform hover:scale-105"
+                  className="group/btn relative overflow-hidden rounded-full px-6 py-2.5 text-xs font-extrabold tracking-wide uppercase text-black transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                   style={{
                     backgroundColor: BIKES[activeBikeIndex].color,
                     boxShadow: `0 0 22px ${BIKES[activeBikeIndex].color}99`,
                   }}
                 >
-                  View Full Specs
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    View Full Specs <span className="group-hover/btn:translate-x-1 transition-transform">→</span>
+                  </span>
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-in-out" />
                 </button>
               </div>
             </Fade>
           </div>
 
           {/* Mobile Clean Layout with Ultra Hover & Active Touch Feedback */}
-          <div className="md:hidden absolute top-16 left-4 right-4 z-20">
+          <div className="md:hidden absolute top-12 xs:top-16 left-3 right-3 sm:left-6 sm:right-6 z-20">
             <Fade from="up">
-              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center max-h-[82vh] overflow-y-auto transition-all duration-300 hover:scale-[1.02] active:scale-98 cursor-pointer group hover:shadow-[0_15px_40px_rgba(239,68,68,0.25)]">
+              <div className="bg-black/85 backdrop-blur-xl border border-white/15 hover:border-white/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-3.5 sm:gap-5 text-center max-h-[84vh] overflow-y-auto custom-scrollbar transition-all duration-300 hover:scale-[1.01] cursor-pointer group hover:shadow-[0_20px_50px_rgba(239,68,68,0.25)]">
                 <div>
-                  <p className="text-[10px] text-amber-400 font-bold uppercase tracking-widest mb-1">
+                  <p className="text-[10px] sm:text-xs text-amber-400 font-bold uppercase tracking-widest mb-1">
                     {BIKES[activeBikeIndex].name} — Under the Hood
                   </p>
-                  <h2 className="font-display text-white text-2xl tracking-tight mb-2 group-hover:text-amber-400 transition-colors">
+                  <h2 className="font-display text-white text-xl xs:text-2xl sm:text-3xl tracking-tight mb-2 group-hover:text-amber-400 transition-colors">
                     Built From the Ground Up
                   </h2>
-                  <p className="text-gray-300 text-xs leading-relaxed">
+                  <p className="text-gray-300 text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
                     Every tube, pivot, and bearing on the {BIKES[activeBikeIndex].name} is tuned as one system — designed around how it actually rides.
                   </p>
                 </div>
 
-                <div className="bg-neutral-950/90 rounded-2xl border border-white/10 p-3.5 hover:border-white/30 transition-all">
-                  <div className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-3 flex items-center justify-center gap-1">
+                <div className="bg-neutral-950/90 rounded-xl sm:rounded-2xl border border-white/10 p-3 sm:p-4 hover:border-white/30 transition-all">
+                  <div className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-widest font-semibold mb-2.5 sm:mb-3.5 flex items-center justify-center gap-1.5">
                     <GearIcon /> Drivetrain Specifications
                   </div>
-                  <div className="grid grid-cols-2 gap-3 text-center">
-                    <div className="bg-white/5 hover:bg-white/15 p-2.5 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
-                      <div className="text-white text-base font-bold">12X</div>
-                      <div className="text-[9px] text-gray-400 uppercase">Speed Shifters</div>
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 text-center">
+                    <div className="bg-white/5 hover:bg-white/15 p-2.5 sm:p-3 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
+                      <div className="text-white text-base sm:text-lg font-bold">
+                        <AnimatedNumber value={12} suffix="X" />
+                      </div>
+                      <div className="text-[9px] sm:text-[10px] text-gray-400 uppercase">Speed Shifters</div>
                     </div>
-                    <div className="bg-white/5 hover:bg-white/15 p-2.5 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
-                      <div className="text-white text-base font-bold">160mm</div>
-                      <div className="text-[9px] text-gray-400 uppercase">Travel</div>
+                    <div className="bg-white/5 hover:bg-white/15 p-2.5 sm:p-3 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
+                      <div className="text-white text-base sm:text-lg font-bold">
+                        <AnimatedNumber value={160} suffix="mm" />
+                      </div>
+                      <div className="text-[9px] sm:text-[10px] text-gray-400 uppercase">Travel</div>
                     </div>
-                    <div className="bg-white/5 hover:bg-white/15 p-2.5 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
-                      <div className="text-white text-base font-bold">29"</div>
-                      <div className="text-[9px] text-gray-400 uppercase">Wheel Size</div>
+                    <div className="bg-white/5 hover:bg-white/15 p-2.5 sm:p-3 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
+                      <div className="text-white text-base sm:text-lg font-bold">
+                        <AnimatedNumber value={29} suffix='"' />
+                      </div>
+                      <div className="text-[9px] sm:text-[10px] text-gray-400 uppercase">Wheel Size</div>
                     </div>
-                    <div className="bg-white/5 hover:bg-white/15 p-2.5 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
-                      <div className="text-white text-base font-bold">13.2kg</div>
-                      <div className="text-[9px] text-gray-400 uppercase">Net Weight</div>
+                    <div className="bg-white/5 hover:bg-white/15 p-2.5 sm:p-3 rounded-xl border border-white/5 hover:border-white/20 transition-all duration-300 active:scale-95 cursor-pointer">
+                      <div className="text-white text-base sm:text-lg font-bold">
+                        <AnimatedNumber value={13.2} suffix="kg" decimals={1} />
+                      </div>
+                      <div className="text-[9px] sm:text-[10px] text-gray-400 uppercase">Net Weight</div>
                     </div>
                   </div>
                 </div>
@@ -679,13 +724,17 @@ export default function App() {
                 <div className="flex items-center justify-center gap-3 pt-1">
                   <button
                     onClick={() => handlePageChange('Shop')}
-                    className="flex-1 py-3 px-4 rounded-full text-xs font-bold uppercase text-black transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer shadow-lg"
+                    className="group/btn relative overflow-hidden flex-1 py-3 sm:py-3.5 px-6 sm:px-8 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider text-black transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer shadow-xl"
                     style={{
                       backgroundColor: BIKES[activeBikeIndex].color,
-                      boxShadow: `0 0 22px ${BIKES[activeBikeIndex].color}99`,
+                      boxShadow: `0 0 25px ${BIKES[activeBikeIndex].color}cc, inset 0 1px 1px rgba(255,255,255,0.4)`,
                     }}
                   >
-                    View Full Specs
+                    <span className="relative z-10 flex items-center justify-center gap-2 group-hover/btn:tracking-widest transition-all duration-300">
+                      View Full Specs
+                      <span className="group-hover/btn:translate-x-1.5 transition-transform duration-300">→</span>
+                    </span>
+                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-in-out" />
                   </button>
                 </div>
               </div>

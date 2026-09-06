@@ -1,4 +1,4 @@
-import { Suspense, useRef, useEffect, useMemo, forwardRef } from 'react';
+import { Component, Suspense, useRef, useEffect, useMemo, forwardRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF, Environment, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
@@ -8,30 +8,208 @@ import DebugCameraPanel from './DebugCameraPanel';
 const isDebugMode = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === 'true';
 
-// AI-generated GLBs often arrive at an arbitrary scale/origin. Bike
-// auto-normalizes to TARGET_HEIGHT world units and re-centers on load so the
-// hand-tuned camera keyframes in useScrollCamera.js apply consistently.
-// Nudge these once the real bike.glb's proportions are known.
-//
-// Normalize by HEIGHT (size.y), not the longest dimension — the 3 bike
-// models have slightly different length/height ratios, so scaling by
-// "max dimension" (usually length) made each one sit at a different
-// visual height in the carousel even with an identical camera. Height is
-// the one dimension that must match across variants for a fixed framing.
 const TARGET_HEIGHT = 1.1;
 const MODEL_OFFSET = [0, 0, 0];
 const MODEL_SCALE = 1;
+
+function ProceduralBike({ color = '#ef4444' }) {
+  const groupRef = useRef();
+
+  useFrame((state) => {
+    if (groupRef.current) {
+      groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 1.5) * 0.015;
+    }
+  });
+
+  const frameMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        metalness: 0.85,
+        roughness: 0.25,
+      }),
+    [color]
+  );
+
+  const darkMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#18181b',
+        metalness: 0.6,
+        roughness: 0.4,
+      }),
+    []
+  );
+
+  const tireMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#09090b',
+        roughness: 0.9,
+      }),
+    []
+  );
+
+  const glowRimMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        emissive: new THREE.Color(color),
+        emissiveIntensity: 0.7,
+        metalness: 0.5,
+        roughness: 0.3,
+      }),
+    [color]
+  );
+
+  return (
+    <group ref={groupRef} position={[0, 0.42, 0]}>
+      {/* Front Wheel */}
+      <group position={[0.72, 0, 0]}>
+        <mesh rotation={[0, Math.PI / 2, 0]} material={tireMat} castShadow>
+          <torusGeometry args={[0.38, 0.04, 16, 48]} />
+        </mesh>
+        <mesh rotation={[0, Math.PI / 2, 0]} material={glowRimMat}>
+          <torusGeometry args={[0.33, 0.015, 12, 36]} />
+        </mesh>
+        <mesh rotation={[0, 0, Math.PI / 2]} material={darkMat}>
+          <cylinderGeometry args={[0.04, 0.04, 0.08, 16]} />
+        </mesh>
+      </group>
+
+      {/* Rear Wheel */}
+      <group position={[-0.72, 0, 0]}>
+        <mesh rotation={[0, Math.PI / 2, 0]} material={tireMat} castShadow>
+          <torusGeometry args={[0.38, 0.04, 16, 48]} />
+        </mesh>
+        <mesh rotation={[0, Math.PI / 2, 0]} material={glowRimMat}>
+          <torusGeometry args={[0.33, 0.015, 12, 36]} />
+        </mesh>
+        <mesh rotation={[0, 0, Math.PI / 2]} material={darkMat}>
+          <cylinderGeometry args={[0.04, 0.04, 0.08, 16]} />
+        </mesh>
+      </group>
+
+      {/* Down Tube */}
+      <mesh
+        position={[0.26, 0.22, 0]}
+        rotation={[0, 0, -Math.atan2(0.44, 0.52)]}
+        material={frameMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.035, 0.04, 0.68, 16]} />
+      </mesh>
+
+      {/* Top Tube */}
+      <mesh
+        position={[0.14, 0.43, 0]}
+        rotation={[0, 0, -Math.atan2(0.02, 0.78)]}
+        material={frameMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.028, 0.03, 0.78, 16]} />
+      </mesh>
+
+      {/* Seat Tube */}
+      <mesh
+        position={[-0.12, 0.21, 0]}
+        rotation={[0, 0, Math.atan2(0.42, 0.24)]}
+        material={frameMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.03, 0.03, 0.48, 16]} />
+      </mesh>
+
+      {/* Chain Stays */}
+      <mesh
+        position={[-0.36, 0, 0]}
+        rotation={[0, 0, Math.PI / 2]}
+        material={frameMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.02, 0.02, 0.72, 16]} />
+      </mesh>
+
+      {/* Seat Stays */}
+      <mesh
+        position={[-0.48, 0.21, 0]}
+        rotation={[0, 0, -Math.atan2(0.42, 0.48)]}
+        material={frameMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.018, 0.018, 0.64, 16]} />
+      </mesh>
+
+      {/* Front Fork */}
+      <mesh
+        position={[0.63, 0.22, 0]}
+        rotation={[0, 0, -Math.atan2(0.44, 0.18)]}
+        material={darkMat}
+        castShadow
+      >
+        <cylinderGeometry args={[0.025, 0.02, 0.48, 16]} />
+      </mesh>
+
+      {/* Handlebars */}
+      <group position={[0.54, 0.47, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={darkMat} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.5, 16]} />
+        </mesh>
+        <mesh position={[0, 0, 0.22]} rotation={[Math.PI / 2, 0, 0]} material={frameMat}>
+          <cylinderGeometry args={[0.022, 0.022, 0.08, 16]} />
+        </mesh>
+        <mesh position={[0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]} material={frameMat}>
+          <cylinderGeometry args={[0.022, 0.022, 0.08, 16]} />
+        </mesh>
+      </group>
+
+      {/* Saddle */}
+      <group position={[-0.24, 0.46, 0]}>
+        <mesh material={darkMat} castShadow>
+          <boxGeometry args={[0.22, 0.03, 0.1]} />
+        </mesh>
+      </group>
+
+      {/* Bottom Bracket Hub */}
+      <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]} material={darkMat}>
+        <cylinderGeometry args={[0.045, 0.045, 0.12, 16]} />
+      </mesh>
+    </group>
+  );
+}
+
+class ModelErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.warn("GLB model failed to load, displaying fast procedural 3D bike fallback:", error);
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.modelPath !== this.props.modelPath && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <ProceduralBike color={this.props.color} />;
+    }
+    return this.props.children;
+  }
+}
 
 function Bike({ modelPath }) {
   const { scene } = useGLTF(modelPath);
 
   useEffect(() => {
-    // useGLTF caches scenes by URL, so revisiting a bike REMOUNTS this
-    // component with the SAME already-normalized scene object. Measuring
-    // its bounding box without resetting transforms first would measure
-    // the already-scaled result, not the native size — producing a
-    // different "corrected" scale each time (an oscillating big/small/big
-    // bug). Reset to identity first so every run measures native geometry.
     scene.scale.set(1, 1, 1);
     scene.position.set(0, 0, 0);
     scene.updateMatrixWorld(true);
@@ -63,10 +241,6 @@ function Bike({ modelPath }) {
   return <primitive object={scene} />;
 }
 
-// ContactShadows (drei) multiply-blends its shadow plane, which is
-// invisible against a transparent (alpha: true) canvas — there's nothing
-// in the WebGL buffer to multiply against yet. A hand-built radial-gradient
-// texture with normal alpha blending composites correctly instead.
 function useRadialShadowTexture() {
   return useMemo(() => {
     const size = 256;
@@ -102,7 +276,6 @@ function CameraRig({ cameraState, debugMode }) {
     if (!camRef.current) return;
     const { position, target, fov } = cameraState.current;
 
-    // Debug mode: snap 1:1 to slider values, no smoothing lag.
     const lerpFactor = debugMode ? 1 : 0.08;
 
     camRef.current.position.lerp(new THREE.Vector3(position[0], position[1], position[2]), lerpFactor);
@@ -127,11 +300,7 @@ function CameraRig({ cameraState, debugMode }) {
   );
 }
 
-// forwardRef exposes the outer wrapper (not the Canvas itself) so the
-// carousel's next/prev handlers in App.jsx can GSAP-animate its transform
-// (slide out left/right, swap model, slide back in) without touching the
-// 3D camera system at all — a pure DOM-level slide on top of the WebGL output.
-const Scene = forwardRef(function Scene({ modelPath = '/models/bike.glb' }, ref) {
+const Scene = forwardRef(function Scene({ modelPath = '/models/bike.glb', color = '#ef4444' }, ref) {
   const debugMode = isDebugMode();
   const cameraState = useScrollCamera(debugMode);
 
@@ -154,7 +323,6 @@ const Scene = forwardRef(function Scene({ modelPath = '/models/bike.glb' }, ref)
         {debugMode && <DebugCameraPanel cameraState={cameraState} />}
 
         <ambientLight intensity={0.3} />
-        {/* key light */}
         <directionalLight
           position={[4, 6, 4]}
           intensity={1.3}
@@ -162,25 +330,21 @@ const Scene = forwardRef(function Scene({ modelPath = '/models/bike.glb' }, ref)
           shadow-mapSize={[2048, 2048]}
           shadow-bias={-0.0005}
         />
-        {/* fill light */}
         <directionalLight position={[-4, 1.5, -3]} intensity={0.4} />
-        {/* rim light */}
         <directionalLight position={[-2, 3, -5]} intensity={0.6} color="#cfe0ff" />
-        {/* soft top-down bounce to lighten shadow side */}
         <directionalLight position={[0, 8, 0]} intensity={0.3} />
 
-        <Suspense fallback={null}>
-          <Bike modelPath={modelPath} />
-          <Environment preset="studio" environmentIntensity={0.4} />
-          <GroundShadow />
-        </Suspense>
+        <ModelErrorBoundary modelPath={modelPath} color={color}>
+          <Suspense fallback={<ProceduralBike color={color} />}>
+            <Bike modelPath={modelPath} />
+          </Suspense>
+        </ModelErrorBoundary>
+
+        <Environment preset="studio" environmentIntensity={0.4} />
+        <GroundShadow />
       </Canvas>
     </div>
   );
 });
 
 export default Scene;
-
-useGLTF.preload('/models/bike.glb');
-useGLTF.preload('/models/bike-vortex.glb');
-useGLTF.preload('/models/bike-spectra.glb');
