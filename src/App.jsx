@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import gsap from 'gsap';
 import Scene from './Scene';
 import Preloader from './Preloader';
@@ -15,9 +15,9 @@ import { useSectionInView } from './useSectionInView';
 // Only 3 real GLB models exist. Colors match each model's actual paint,
 // not an arbitrary palette — bike.glb's frame is red, so its glow is red.
 const BIKES = [
-  { name: 'Ridge', price: 145000, model: '/models/bike.glb', color: '#ef4444', glow: '#991b1b' },
-  { name: 'Vortex', price: 189900, model: '/models/bike-vortex.glb', color: '#22c55e', glow: '#15803d' },
-  { name: 'Spectra', price: 89999, model: '/models/bike-spectra.glb', color: '#f59e0b', glow: '#b45309' },
+  { name: 'Ridge', price: 41999, model: '/models/bike.glb', color: '#ef4444', glow: '#991b1b' },
+  { name: 'Vortex', price: 48999, model: '/models/bike-vortex.glb', color: '#22c55e', glow: '#15803d' },
+  { name: 'Spectra', price: 32999, model: '/models/bike-spectra.glb', color: '#f59e0b', glow: '#b45309' },
 ];
 
 // Hook: fades a fixed hero-only layer out as the user scrolls past section 1.
@@ -38,14 +38,10 @@ function useHeroScrollFade() {
 
 
 // Everything behind the bike in the hero: radial glow, rock pedestal, and a
-// giant ghost text of the active bike's name.
-function HeroBackdrop({ name, color, glow }) {
-  const glowRef = useRef(null);
+// giant ghost text of the active bike's name. Animated by the unified GSAP
+// timeline in App so typography, glow, and bike move in lockstep.
+function HeroBackdrop({ name, color, glow, glowRef, screenGlowRef, ghostTextRef }) {
   const opacity = useHeroScrollFade();
-
-  useEffect(() => {
-    if (glowRef.current) gsap.to(glowRef.current, { '--glow-color': glow, duration: 0.7, ease: 'power2.out' });
-  }, [glow]);
 
   return (
     <div className="fixed inset-0 z-[1] pointer-events-none select-none" style={{ opacity }}>
@@ -60,6 +56,7 @@ function HeroBackdrop({ name, color, glow }) {
       />
 
       <div
+        ref={screenGlowRef}
         className="absolute inset-0"
         style={{
           background: `radial-gradient(ellipse 38% 32% at 50% 76%, ${color} 0%, transparent 70%)`,
@@ -69,9 +66,10 @@ function HeroBackdrop({ name, color, glow }) {
       />
 
       <img
-        src="/images/rock-pedestal.png"
+        src="/images/rock-pedestal.webp"
         alt=""
         loading="eager"
+        decoding="async"
         className="absolute left-1/2 -translate-x-1/2 w-[1000px] max-w-[78vw] object-contain brightness-50 contrast-125"
         style={{ bottom: '-2vh' }}
       />
@@ -87,6 +85,7 @@ function HeroBackdrop({ name, color, glow }) {
       />
 
       <h2
+        ref={ghostTextRef}
         className="absolute top-[28%] left-1/2 -translate-x-1/2 -translate-y-1/2 font-display tracking-wide text-[52px] sm:text-[80px] md:text-[170px] leading-none whitespace-nowrap uppercase"
         style={{ color, opacity: 0.08 }}
       >
@@ -162,11 +161,93 @@ function DebugBadge() {
 
 export default function App() {
   const [activeBikeIndex, setActiveBikeIndex] = useState(0);
+  const [switchSeq, setSwitchSeq] = useState(0);
+  const activeIndexRef = useRef(0);
+  const transitionDirRef = useRef(1);
   const [activePage, setActivePage] = useState('Home');
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const sceneWrapperRef = useRef(null);
-  const isSwitchingBike = useRef(false);
+  const bikeTransitionRef = useRef({ xOffset: 0, rotY: 0, scale: 1 });
+  const glowRef = useRef(null);
+  const screenGlowRef = useRef(null);
+  const ghostTextRef = useRef(null);
+  const headlineRef = useRef(null);
+  const switchTimelineRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (switchSeq === 0) return;
+
+    const dir = transitionDirRef.current;
+    const nextBike = BIKES[activeBikeIndex];
+
+    if (switchTimelineRef.current) {
+      switchTimelineRef.current.kill();
+    }
+
+    bikeTransitionRef.current.xOffset = dir * 0.75;
+    bikeTransitionRef.current.rotY = dir * 0.45;
+    bikeTransitionRef.current.scale = 0.88;
+
+    const tl = gsap.timeline({
+      defaults: { overwrite: 'auto' },
+    });
+
+    tl.to(
+      bikeTransitionRef.current,
+      {
+        xOffset: 0,
+        rotY: 0,
+        scale: 1,
+        duration: 0.52,
+        ease: 'power3.out',
+      },
+      0
+    );
+
+    if (ghostTextRef.current) {
+      tl.fromTo(
+        ghostTextRef.current,
+        { x: dir * 60, opacity: 0 },
+        { x: 0, opacity: 0.08, color: nextBike.color, duration: 0.52, ease: 'power3.out' },
+        0
+      );
+    }
+
+    if (headlineRef.current) {
+      tl.fromTo(
+        headlineRef.current,
+        { x: dir * 16, y: 8, opacity: 0 },
+        { x: 0, y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' },
+        0
+      );
+    }
+
+    if (glowRef.current) {
+      tl.to(
+        glowRef.current,
+        { '--glow-color': nextBike.glow, duration: 0.55, ease: 'power2.out' },
+        0
+      );
+    }
+
+    if (screenGlowRef.current) {
+      tl.to(
+        screenGlowRef.current,
+        {
+          background: `radial-gradient(ellipse 38% 32% at 50% 76%, ${nextBike.color} 0%, transparent 70%)`,
+          duration: 0.55,
+          ease: 'power2.out',
+        },
+        0
+      );
+    }
+
+    switchTimelineRef.current = tl;
+    return () => {
+      tl.kill();
+    };
+  }, [switchSeq, activeBikeIndex]);
 
   const handlePageChange = (page) => {
     setActivePage(page);
@@ -214,38 +295,24 @@ export default function App() {
     setCartItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const switchBike = (newIndex) => {
-    const el = sceneWrapperRef.current;
-    if (!el || isSwitchingBike.current || newIndex === activeBikeIndex) return;
-    isSwitchingBike.current = true;
+  const switchBike = (newIndex, explicitDirection) => {
+    const currentIndex = activeIndexRef.current;
+    if (newIndex === currentIndex) return;
 
     const total = BIKES.length;
-    const forwardDist = (newIndex - activeBikeIndex + total) % total;
-    const backwardDist = (activeBikeIndex - newIndex + total) % total;
-    const direction = forwardDist <= backwardDist ? 'next' : 'prev';
-    const outXPercent = direction === 'next' ? -35 : 35;
-    const inXPercent = direction === 'next' ? 35 : -35;
+    const forwardDist = (newIndex - currentIndex + total) % total;
+    const backwardDist = (currentIndex - newIndex + total) % total;
+    const dir =
+      explicitDirection === 1 || explicitDirection === -1
+        ? explicitDirection
+        : forwardDist <= backwardDist
+        ? 1
+        : -1;
 
-    gsap.to(el, {
-      xPercent: outXPercent,
-      opacity: 0,
-      duration: 0.45,
-      ease: 'power2.in',
-      onComplete: () => {
-        setActiveBikeIndex(newIndex);
-        gsap.set(el, { xPercent: inXPercent });
-        gsap.to(el, {
-          xPercent: 0,
-          opacity: 1,
-          duration: 0.5,
-          ease: 'power2.out',
-          delay: 0.05,
-          onComplete: () => {
-            isSwitchingBike.current = false;
-          },
-        });
-      },
-    });
+    activeIndexRef.current = newIndex;
+    transitionDirRef.current = dir;
+    setActiveBikeIndex(newIndex);
+    setSwitchSeq((s) => s + 1);
   };
 
   return (
@@ -280,13 +347,18 @@ export default function App() {
         <>
           <Scene
             ref={sceneWrapperRef}
+            bikes={BIKES}
+            activeIndex={activeBikeIndex}
             modelPath={BIKES[activeBikeIndex].model}
-            color={BIKES[activeBikeIndex].color}
+            transitionRef={bikeTransitionRef}
           />
           <HeroBackdrop
             name={BIKES[activeBikeIndex].name}
             color={BIKES[activeBikeIndex].color}
             glow={BIKES[activeBikeIndex].glow}
+            glowRef={glowRef}
+            screenGlowRef={screenGlowRef}
+            ghostTextRef={ghostTextRef}
           />
           <DebugBadge />
           <LikeWidget />
@@ -300,6 +372,7 @@ export default function App() {
             bikes={BIKES}
             activeIndex={activeBikeIndex}
             onSelect={switchBike}
+            headlineRef={headlineRef}
             onNavigateToShop={() => handlePageChange('Shop')}
             onAddToCart={handleAddToCart}
           />

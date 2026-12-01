@@ -404,12 +404,12 @@ export default function FindStorePage({ accentColor = '#ef4444' }) {
                       onChange={(e) => setBookingDetails({ ...bookingDetails, model: e.target.value })}
                       className="w-full bg-neutral-950 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none cursor-pointer"
                     >
-                      <option value="BSA Platoon">BSA Platoon (₹ 5,299.00)</option>
-                      <option value="Hercules Geolander">Hercules Geolander (₹ 12,031.00)</option>
-                      <option value="Montra Timba">Montra Timba (₹ 16,856.00)</option>
-                      <option value="Montra Downtown">Montra Downtown (₹ 23,012.00)</option>
-                      <option value="Speactra Ridge Carbon">Speactra Ridge Carbon Pro (₹ 1,45,000.00)</option>
-                      <option value="Speactra Vortex E-Bike">Speactra Vortex E-Performance (₹ 1,89,900.00)</option>
+                      <option value="BSA Platoon">BSA Platoon (₹ 10,499.00)</option>
+                      <option value="Hercules Geolander">Hercules Geolander (₹ 14,999.00)</option>
+                      <option value="Montra Timba">Montra Timba (₹ 19,499.00)</option>
+                      <option value="Montra Downtown">Montra Downtown (₹ 24,999.00)</option>
+                      <option value="Speactra Ridge Carbon">Speactra Ridge Carbon Pro (₹ 41,999.00)</option>
+                      <option value="Speactra Vortex E-Bike">Speactra Vortex E-Performance (₹ 48,999.00)</option>
                     </select>
                   </div>
 

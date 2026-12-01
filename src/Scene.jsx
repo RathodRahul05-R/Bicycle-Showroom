@@ -1,182 +1,53 @@
-import { Component, Suspense, useRef, useEffect, useMemo, forwardRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { useGLTF, Environment, PerspectiveCamera } from '@react-three/drei';
+import {
+  Component,
+  Suspense,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useMemo,
+  useCallback,
+  forwardRef,
+} from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useGLTF, Environment, Lightformer, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useScrollCamera } from './useScrollCamera';
 import DebugCameraPanel from './DebugCameraPanel';
+import {
+  initLoadingManagerSync,
+  extendLoaderWithProgress,
+  markSceneCompiled,
+  markLoadError,
+} from './loadingTracker';
+
+const DRACO_PATH = '/draco/';
+const HERO_MODEL_PATH = '/models/bike.glb';
+
+initLoadingManagerSync();
+useGLTF.setDecoderPath(DRACO_PATH);
+useGLTF.preload(HERO_MODEL_PATH, DRACO_PATH, true, extendLoaderWithProgress);
 
 const isDebugMode = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === 'true';
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  return isMobile;
+}
+
 const TARGET_HEIGHT = 1.1;
 const MODEL_OFFSET = [0, 0, 0];
 const MODEL_SCALE = 1;
-
-function ProceduralBike({ color = '#ef4444' }) {
-  const groupRef = useRef();
-
-  useFrame((state) => {
-    if (groupRef.current) {
-      groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 1.5) * 0.015;
-    }
-  });
-
-  const frameMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
-        metalness: 0.85,
-        roughness: 0.25,
-      }),
-    [color]
-  );
-
-  const darkMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#18181b',
-        metalness: 0.6,
-        roughness: 0.4,
-      }),
-    []
-  );
-
-  const tireMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#09090b',
-        roughness: 0.9,
-      }),
-    []
-  );
-
-  const glowRimMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
-        emissive: new THREE.Color(color),
-        emissiveIntensity: 0.7,
-        metalness: 0.5,
-        roughness: 0.3,
-      }),
-    [color]
-  );
-
-  return (
-    <group ref={groupRef} position={[0, 0.42, 0]}>
-      {/* Front Wheel */}
-      <group position={[0.72, 0, 0]}>
-        <mesh rotation={[0, Math.PI / 2, 0]} material={tireMat} castShadow>
-          <torusGeometry args={[0.38, 0.04, 16, 48]} />
-        </mesh>
-        <mesh rotation={[0, Math.PI / 2, 0]} material={glowRimMat}>
-          <torusGeometry args={[0.33, 0.015, 12, 36]} />
-        </mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]} material={darkMat}>
-          <cylinderGeometry args={[0.04, 0.04, 0.08, 16]} />
-        </mesh>
-      </group>
-
-      {/* Rear Wheel */}
-      <group position={[-0.72, 0, 0]}>
-        <mesh rotation={[0, Math.PI / 2, 0]} material={tireMat} castShadow>
-          <torusGeometry args={[0.38, 0.04, 16, 48]} />
-        </mesh>
-        <mesh rotation={[0, Math.PI / 2, 0]} material={glowRimMat}>
-          <torusGeometry args={[0.33, 0.015, 12, 36]} />
-        </mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]} material={darkMat}>
-          <cylinderGeometry args={[0.04, 0.04, 0.08, 16]} />
-        </mesh>
-      </group>
-
-      {/* Down Tube */}
-      <mesh
-        position={[0.26, 0.22, 0]}
-        rotation={[0, 0, -Math.atan2(0.44, 0.52)]}
-        material={frameMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.035, 0.04, 0.68, 16]} />
-      </mesh>
-
-      {/* Top Tube */}
-      <mesh
-        position={[0.14, 0.43, 0]}
-        rotation={[0, 0, -Math.atan2(0.02, 0.78)]}
-        material={frameMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.028, 0.03, 0.78, 16]} />
-      </mesh>
-
-      {/* Seat Tube */}
-      <mesh
-        position={[-0.12, 0.21, 0]}
-        rotation={[0, 0, Math.atan2(0.42, 0.24)]}
-        material={frameMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.03, 0.03, 0.48, 16]} />
-      </mesh>
-
-      {/* Chain Stays */}
-      <mesh
-        position={[-0.36, 0, 0]}
-        rotation={[0, 0, Math.PI / 2]}
-        material={frameMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.02, 0.02, 0.72, 16]} />
-      </mesh>
-
-      {/* Seat Stays */}
-      <mesh
-        position={[-0.48, 0.21, 0]}
-        rotation={[0, 0, -Math.atan2(0.42, 0.48)]}
-        material={frameMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.018, 0.018, 0.64, 16]} />
-      </mesh>
-
-      {/* Front Fork */}
-      <mesh
-        position={[0.63, 0.22, 0]}
-        rotation={[0, 0, -Math.atan2(0.44, 0.18)]}
-        material={darkMat}
-        castShadow
-      >
-        <cylinderGeometry args={[0.025, 0.02, 0.48, 16]} />
-      </mesh>
-
-      {/* Handlebars */}
-      <group position={[0.54, 0.47, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={darkMat} castShadow>
-          <cylinderGeometry args={[0.018, 0.018, 0.5, 16]} />
-        </mesh>
-        <mesh position={[0, 0, 0.22]} rotation={[Math.PI / 2, 0, 0]} material={frameMat}>
-          <cylinderGeometry args={[0.022, 0.022, 0.08, 16]} />
-        </mesh>
-        <mesh position={[0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]} material={frameMat}>
-          <cylinderGeometry args={[0.022, 0.022, 0.08, 16]} />
-        </mesh>
-      </group>
-
-      {/* Saddle */}
-      <group position={[-0.24, 0.46, 0]}>
-        <mesh material={darkMat} castShadow>
-          <boxGeometry args={[0.22, 0.03, 0.1]} />
-        </mesh>
-      </group>
-
-      {/* Bottom Bracket Hub */}
-      <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]} material={darkMat}>
-        <cylinderGeometry args={[0.045, 0.045, 0.12, 16]} />
-      </mesh>
-    </group>
-  );
-}
 
 class ModelErrorBoundary extends Component {
   constructor(props) {
@@ -189,48 +60,44 @@ class ModelErrorBoundary extends Component {
   }
 
   componentDidCatch(error) {
-    console.warn("GLB model failed to load, displaying fast procedural 3D bike fallback:", error);
-  }
-
-  componentDidUpdate(prevProps) {
-    if (prevProps.modelPath !== this.props.modelPath && this.state.hasError) {
-      this.setState({ hasError: false });
+    console.warn('GLB model failed to load:', error);
+    if (this.props.onError) {
+      this.props.onError(error);
     }
   }
 
   render() {
     if (this.state.hasError) {
-      return <ProceduralBike color={this.props.color} />;
+      return null;
     }
     return this.props.children;
   }
 }
 
-const ALL_MODELS = [
-  '/models/bike.glb',
-  '/models/bike-vortex.glb',
-  '/models/bike-spectra.glb',
-];
+function BikeVariant({
+  modelPath,
+  isPrimary,
+  isActive,
+  castShadow,
+  onPrimaryReady,
+  transitionRef,
+}) {
+  const { scene } = useGLTF(modelPath, DRACO_PATH, true, extendLoaderWithProgress);
+  const { gl, scene: threeScene, camera } = useThree();
+  const groupRef = useRef(null);
+  const warmedRef = useRef(false);
+  const animState = useRef({
+    scale: isActive ? 1 : 0.78,
+    rotY: 0,
+    posX: 0,
+  });
 
-// Eagerly preload all GLB models in parallel
-ALL_MODELS.forEach((path) => {
-  try {
-    useGLTF.preload(path, true);
-  } catch (err) {
-    // Ignore preloader exceptions
-  }
-});
+  useLayoutEffect(() => {
+    scene.scale.set(1, 1, 1);
+    scene.position.set(0, 0, 0);
+    scene.updateMatrixWorld(true);
 
-function SingleBikeModel({ modelPath, visible }) {
-  const { scene } = useGLTF(modelPath, true);
-
-  const preparedScene = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.scale.set(1, 1, 1);
-    clone.position.set(0, 0, 0);
-    clone.updateMatrixWorld(true);
-
-    const box = new THREE.Box3().setFromObject(clone);
+    const box = new THREE.Box3().setFromObject(scene);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
@@ -239,41 +106,95 @@ function SingleBikeModel({ modelPath, visible }) {
     const height = size.y || 1;
     const scale = (TARGET_HEIGHT / height) * MODEL_SCALE;
 
-    clone.scale.setScalar(scale);
-    clone.position.set(
+    scene.scale.setScalar(scale);
+    scene.position.set(
       -center.x * scale + MODEL_OFFSET[0],
       -box.min.y * scale + MODEL_OFFSET[1],
       -center.z * scale + MODEL_OFFSET[2]
     );
 
-    clone.traverse((obj) => {
+    scene.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = castShadow;
+        obj.receiveShadow = castShadow;
       }
     });
+  }, [scene, castShadow]);
 
-    return clone;
-  }, [scene]);
+  useEffect(() => {
+    if (warmedRef.current) return;
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
 
-  return <primitive object={preparedScene} visible={visible} />;
-}
+    if (isPrimary) {
+      // Compile hero shaders immediately and signal ready after first committed frame
+      gl.compile(threeScene, camera);
+      raf1 = requestAnimationFrame(() => {
+        if (cancelled) return;
+        raf2 = requestAnimationFrame(() => {
+          if (cancelled) return;
+          warmedRef.current = true;
+          markSceneCompiled();
+          if (onPrimaryReady) onPrimaryReady();
+        });
+      });
+    } else {
+      // Pre-upload secondary model textures and compile shaders asynchronously during idle time
+      scene.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach(
+              (key) => {
+                if (mat[key] && typeof gl.initTexture === 'function') {
+                  gl.initTexture(mat[key]);
+                }
+              }
+            );
+          });
+        }
+      });
 
-function Bike({ modelPath }) {
-  // If modelPath is custom, include it dynamically alongside ALL_MODELS
-  const modelsToRender = useMemo(() => {
-    return ALL_MODELS.includes(modelPath) ? ALL_MODELS : [...ALL_MODELS, modelPath];
-  }, [modelPath]);
+      const targetObj = groupRef.current || scene;
+      gl.compile(targetObj, camera, threeScene);
+      warmedRef.current = true;
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [isPrimary, scene, gl, threeScene, camera, onPrimaryReady]);
+
+  useFrame((_, rawDelta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const delta = Math.min(rawDelta, 0.05);
+    const anim = animState.current;
+    const tState = transitionRef?.current;
+
+    const targetScale = isActive ? (tState ? tState.scale : 1) : 0.78;
+    const targetRotY = isActive ? (tState ? tState.rotY : 0) : 0;
+    const targetPosX = isActive ? (tState ? tState.xOffset : 0) : 0;
+
+    anim.scale = THREE.MathUtils.damp(anim.scale, targetScale, 14, delta);
+    anim.rotY = THREE.MathUtils.damp(anim.rotY, targetRotY, 14, delta);
+    anim.posX = THREE.MathUtils.damp(anim.posX, targetPosX, 14, delta);
+
+    group.scale.setScalar(anim.scale);
+    group.rotation.y = anim.rotY;
+    group.position.x = anim.posX;
+
+    // Keep inactive models mounted in the scene graph with zero draw calls once scaled down
+    group.visible = isActive || anim.scale > 0.805;
+  });
 
   return (
-    <group>
-      {modelsToRender.map((path) => (
-        <SingleBikeModel
-          key={path}
-          modelPath={path}
-          visible={path === modelPath}
-        />
-      ))}
+    <group ref={groupRef} visible={isActive}>
+      <primitive object={scene} />
     </group>
   );
 }
@@ -308,15 +229,20 @@ function GroundShadow() {
 function CameraRig({ cameraState, debugMode }) {
   const camRef = useRef();
   const targetVec = useRef(new THREE.Vector3());
+  const tmpPos = useRef(new THREE.Vector3());
+  const tmpTarget = useRef(new THREE.Vector3());
 
-  useFrame(() => {
+  useFrame((_, rawDelta) => {
     if (!camRef.current) return;
     const { position, target, fov } = cameraState.current;
+    const delta = Math.min(rawDelta, 0.05);
+    const lerpFactor = debugMode ? 1 : 1 - Math.exp(-5 * delta);
 
-    const lerpFactor = debugMode ? 1 : 0.08;
+    tmpPos.current.set(position[0], position[1], position[2]);
+    tmpTarget.current.set(target[0], target[1], target[2]);
 
-    camRef.current.position.lerp(new THREE.Vector3(position[0], position[1], position[2]), lerpFactor);
-    targetVec.current.lerp(new THREE.Vector3(...target), lerpFactor);
+    camRef.current.position.lerp(tmpPos.current, lerpFactor);
+    targetVec.current.lerp(tmpTarget.current, lerpFactor);
     camRef.current.lookAt(targetVec.current);
 
     if (Math.abs(camRef.current.fov - fov) > 0.01) {
@@ -337,49 +263,200 @@ function CameraRig({ cameraState, debugMode }) {
   );
 }
 
-const Scene = forwardRef(function Scene({ modelPath = '/models/bike.glb', color = '#ef4444' }, ref) {
+const Scene = forwardRef(function Scene(
+  { bikes, activeIndex = 0, modelPath = HERO_MODEL_PATH, transitionRef },
+  ref
+) {
   const debugMode = isDebugMode();
+  const isMobile = useIsMobile();
   const cameraState = useScrollCamera(debugMode);
+  const [isCanvasReady, setIsCanvasReady] = useState(false);
+  const [showPoster, setShowPoster] = useState(true);
+
+  const modelList = useMemo(() => {
+    if (Array.isArray(bikes) && bikes.length > 0) {
+      return bikes.map((b) => b.model);
+    }
+    return [modelPath];
+  }, [bikes, modelPath]);
+
+  // Mount only the primary hero model (index 0) on initial load; mount secondary variants
+  // once idle or explicitly selected, and keep them mounted permanently thereafter.
+  const [mountedIndices, setMountedIndices] = useState(() => [0]);
+
+  useEffect(() => {
+    setMountedIndices((prev) => (prev.includes(activeIndex) ? prev : [...prev, activeIndex]));
+  }, [activeIndex]);
+
+  const handlePrimaryReady = useCallback(() => {
+    setIsCanvasReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isCanvasReady) return;
+    const fadeTimer = setTimeout(() => setShowPoster(false), 550);
+
+    // Preload and mount secondary variants staggered during browser idle time
+    const idleHandles = [];
+    const timerHandles = [];
+    const scheduleIdle =
+      typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function'
+        ? (cb, delay) => {
+            const t = setTimeout(() => {
+              const id = window.requestIdleCallback(cb, { timeout: 2500 });
+              idleHandles.push(id);
+            }, delay);
+            timerHandles.push(t);
+          }
+        : (cb, delay) => {
+            const t = setTimeout(cb, delay);
+            timerHandles.push(t);
+          };
+
+    modelList.forEach((path, idx) => {
+      if (idx === 0) return;
+      scheduleIdle(() => {
+        try {
+          useGLTF.preload(path, DRACO_PATH, true, extendLoaderWithProgress);
+        } catch {
+          // Non-fatal background preload failure
+        }
+        setMountedIndices((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+      }, idx * 900);
+    });
+
+    return () => {
+      clearTimeout(fadeTimer);
+      timerHandles.forEach((t) => clearTimeout(t));
+      if (typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+        idleHandles.forEach((id) => window.cancelIdleCallback(id));
+      }
+    };
+  }, [isCanvasReady, modelList]);
 
   return (
-    <div ref={ref} style={{ position: 'fixed', inset: 0, zIndex: 2 }}>
-      <Canvas
-        dpr={[1, 2]}
-        gl={{
-          antialias: true,
-          alpha: true,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 0.75,
-        }}
-        shadows
-        style={{ width: '100%', height: '100%', background: 'transparent' }}
-      >
-        <fog attach="fog" args={['#000000', 9, 22]} />
-
-        <CameraRig cameraState={cameraState} debugMode={debugMode} />
-        {debugMode && <DebugCameraPanel cameraState={cameraState} />}
-
-        <ambientLight intensity={0.3} />
-        <directionalLight
-          position={[4, 6, 4]}
-          intensity={1.3}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-bias={-0.0005}
+    <div ref={ref} style={{ position: 'fixed', inset: 0, zIndex: 2, overflow: 'hidden' }}>
+      {showPoster && (
+        <img
+          src="/images/hero-ridge.webp"
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            height: '100%',
+            width: 'auto',
+            maxWidth: 'none',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            zIndex: 1,
+          }}
         />
-        <directionalLight position={[-4, 1.5, -3]} intensity={0.4} />
-        <directionalLight position={[-2, 3, -5]} intensity={0.6} color="#cfe0ff" />
-        <directionalLight position={[0, 8, 0]} intensity={0.3} />
+      )}
 
-        <ModelErrorBoundary modelPath={modelPath} color={color}>
-          <Suspense fallback={<ProceduralBike color={color} />}>
-            <Bike modelPath={modelPath} />
-          </Suspense>
-        </ModelErrorBoundary>
+      <div
+        data-canvas-ready={isCanvasReady ? 'true' : 'false'}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          zIndex: 2,
+          opacity: isCanvasReady ? 1 : 0,
+          transition: 'opacity 500ms ease-out',
+        }}
+      >
+        <Canvas
+          dpr={isMobile ? [1, 1.5] : [1, 2]}
+          gl={{
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 0.75,
+          }}
+          shadows={!isMobile}
+          style={{ width: '100%', height: '100%', background: 'transparent' }}
+        >
+          <fog attach="fog" args={['#000000', 9, 22]} />
 
-        <Environment preset="studio" environmentIntensity={0.4} />
-        <GroundShadow />
-      </Canvas>
+          <CameraRig cameraState={cameraState} debugMode={debugMode} />
+          {debugMode && <DebugCameraPanel cameraState={cameraState} />}
+
+          <ambientLight intensity={0.3} />
+          <directionalLight
+            position={[4, 6, 4]}
+            intensity={1.3}
+            castShadow={!isMobile}
+            shadow-mapSize={isMobile ? [512, 512] : [2048, 2048]}
+            shadow-bias={-0.0005}
+          />
+          <directionalLight position={[-4, 1.5, -3]} intensity={0.4} />
+          <directionalLight position={[-2, 3, -5]} intensity={0.6} color="#cfe0ff" />
+          <directionalLight position={[0, 8, 0]} intensity={0.3} />
+
+          {mountedIndices.map((idx) => {
+            const path = modelList[idx];
+            if (!path) return null;
+            return (
+              <ModelErrorBoundary key={path} onError={idx === 0 ? markLoadError : undefined}>
+                <Suspense fallback={null}>
+                  <BikeVariant
+                    modelPath={path}
+                    isPrimary={idx === 0}
+                    isActive={idx === activeIndex}
+                    castShadow={!isMobile}
+                    onPrimaryReady={idx === 0 ? handlePrimaryReady : undefined}
+                    transitionRef={transitionRef}
+                  />
+                </Suspense>
+              </ModelErrorBoundary>
+            );
+          })}
+
+          {/* Local procedural studio environment — avoids external HDRI network stalls */}
+          <Environment resolution={isMobile ? 128 : 256} frames={1} environmentIntensity={0.4}>
+            <Lightformer
+              form="rect"
+              intensity={2}
+              position={[0, 5, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[10, 10, 1]}
+              color="#ffffff"
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.4}
+              position={[5, 2, 4]}
+              target={[0, 0.5, 0]}
+              scale={[6, 4, 1]}
+              color="#fff5ea"
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.1}
+              position={[-5, 2, -4]}
+              target={[0, 0.5, 0]}
+              scale={[6, 4, 1]}
+              color="#dbeafe"
+            />
+            <Lightformer
+              form="ring"
+              intensity={0.8}
+              position={[0, -3, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={8}
+              color="#404040"
+            />
+          </Environment>
+          <GroundShadow />
+        </Canvas>
+      </div>
     </div>
   );
 });

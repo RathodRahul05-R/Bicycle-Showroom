@@ -1,5 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
-import gsap from 'gsap';
+import { useRef, useState } from 'react';
 import { directToWhatsAppOrder } from './utils/whatsapp';
 import AnimatedNumber from './AnimatedNumber';
 
@@ -73,6 +72,42 @@ function CogIcon() {
   );
 }
 
+function HeroActions({ activeColor, onOrderNow, onExploreShop, compact = false }) {
+  return (
+    <>
+      <button
+        onClick={onOrderNow}
+        className={`group relative rounded-full ${
+          compact ? 'px-4 py-2 text-xs gap-1.5' : 'px-8 py-3.5 text-sm gap-2 hover:scale-105'
+        } font-bold text-white flex items-center transition-all duration-300 active:scale-95 cursor-pointer shadow-2xl overflow-hidden shrink-0`}
+        style={{ backgroundColor: activeColor, boxShadow: `0 0 25px ${activeColor}88` }}
+      >
+        <span className={`relative z-10 flex items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
+          <span>Order Now</span>
+          <span className="group-hover:translate-x-1.5 transition-transform">→</span>
+        </span>
+        <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      </button>
+
+      <button
+        onClick={onExploreShop}
+        className={`flex items-center ${
+          compact ? 'gap-1.5 text-xs' : 'gap-2 text-sm'
+        } text-white hover:text-amber-400 transition-colors cursor-pointer group py-1`}
+      >
+        <span
+          className={`${
+            compact ? 'w-7 h-7' : 'w-9 h-9 group-hover:scale-110'
+          } rounded-full border border-white/25 flex items-center justify-center shrink-0 group-hover:border-amber-400 transition-all duration-300`}
+        >
+          <PlayIcon />
+        </span>
+        <span className="font-medium group-hover:underline">Explore Shop</span>
+      </button>
+    </>
+  );
+}
+
 const FEATURES = [
   { id: 'fast', Icon: BoltIcon, title: 'Lightning Fast', desc: 'Built for explosive speed on every terrain.' },
   { id: 'control', Icon: ShieldIcon, title: 'Unstoppable Control', desc: 'Advanced suspension for ultimate stability.' },
@@ -87,25 +122,64 @@ const STATS = [
   { Icon: CogIcon, val: 12, suffix: ' Speed', label: 'Drivetrain' },
 ];
 
-export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNavigateToShop, onAddToCart }) {
-  const headlineRef = useRef(null);
+export default function BikeCarouselSection({
+  bikes,
+  activeIndex,
+  onSelect,
+  headlineRef: externalHeadlineRef,
+  onNavigateToShop,
+  onAddToCart,
+}) {
+  const localHeadlineRef = useRef(null);
+  const headlineRef = externalHeadlineRef || localHeadlineRef;
+  const touchStartRef = useRef(null);
   const active = bikes[activeIndex];
   const [hoveredFeature, setHoveredFeature] = useState(null);
 
-  useEffect(() => {
-    gsap.fromTo(headlineRef.current, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' });
-  }, [activeIndex]);
-
-  const select = (i) => {
+  const select = (i, direction) => {
     if (i === activeIndex) return;
-    onSelect(i);
+    onSelect(i, direction);
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
+    const target = e.target;
+    if (target && typeof target.closest === 'function' && target.closest('button, a, input, select')) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || !e.changedTouches.length) return;
+
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+
+    // Only switch on deliberate horizontal swipe so vertical page scroll never conflicts
+    if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+
+    if (dx < 0) {
+      select((activeIndex + 1) % bikes.length, 1);
+    } else {
+      select((activeIndex - 1 + bikes.length) % bikes.length, -1);
+    }
   };
 
   const handleOrderNowClick = () => {
     const selectedProduct = {
       id: active.name.toLowerCase(),
       name: `Speactra ${active.name} Performance Bike`,
-      price: active.price || 145000,
+      price: active.price || 41999,
       category: 'Flagship Series',
       image: '/images/rock-pedestal.png',
     };
@@ -116,9 +190,13 @@ export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNa
   };
 
   return (
-    <>
-      {/* Left column: badge, headline, description, CTAs - Responsive across all viewports */}
-      <div className="absolute left-4 sm:left-8 md:left-16 top-[18%] sm:top-1/2 sm:-translate-y-1/2 max-w-[85vw] sm:max-w-md z-10">
+    <div
+      className="relative w-full h-full touch-pan-y"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Left column: badge, headline, description, CTAs - Top on mobile, vertically centered left on desktop */}
+      <div className="absolute left-4 right-4 sm:right-auto sm:left-8 md:left-16 top-[74px] sm:top-1/2 sm:-translate-y-1/2 max-w-[92vw] sm:max-w-md z-10">
         <span
           className="inline-block rounded-full border px-2.5 py-0.5 sm:px-3 sm:py-1 text-[8px] xs:text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.25em] uppercase mb-1.5 sm:mb-4 font-semibold transition-all duration-300 hover:scale-105 cursor-default"
           style={{ borderColor: `${active.color}aa`, color: active.color, boxShadow: `0 0 12px ${active.color}44` }}
@@ -133,34 +211,19 @@ export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNa
           </span>
         </h1>
 
-        <p className="text-gray-300 text-[11px] xs:text-xs sm:text-sm md:text-base leading-relaxed mb-3 sm:mb-7 max-w-xs sm:max-w-none">
+        <p className="text-gray-300 text-[11px] xs:text-xs sm:text-sm md:text-base leading-relaxed mb-0 sm:mb-7 max-w-xs sm:max-w-none">
           Engineered for speed. Built for control.
           <br className="hidden sm:inline" />
           {' '}Dominate every trail with <span className="text-white font-bold">{active.name}</span>.
         </p>
 
-        <div className="flex items-center gap-2.5 sm:gap-4">
-          <button
-            onClick={handleOrderNowClick}
-            className="group relative rounded-full px-4 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer shadow-2xl overflow-hidden shrink-0"
-            style={{ backgroundColor: active.color, boxShadow: `0 0 25px ${active.color}88` }}
-          >
-            <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-              <span>Order Now</span>
-              <span className="group-hover:translate-x-1.5 transition-transform">→</span>
-            </span>
-            <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          </button>
-
-          <button
-            onClick={() => onNavigateToShop && onNavigateToShop()}
-            className="flex items-center gap-1.5 sm:gap-2 text-white text-xs sm:text-sm hover:text-amber-400 transition-colors cursor-pointer group py-1"
-          >
-            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-full border border-white/25 flex items-center justify-center shrink-0 group-hover:border-amber-400 group-hover:scale-110 transition-all duration-300">
-              <PlayIcon />
-            </span>
-            <span className="font-medium group-hover:underline">Explore Shop</span>
-          </button>
+        {/* Desktop CTAs */}
+        <div className="hidden sm:flex items-center gap-4">
+          <HeroActions
+            activeColor={active.color}
+            onOrderNow={handleOrderNowClick}
+            onExploreShop={() => onNavigateToShop && onNavigateToShop()}
+          />
         </div>
       </div>
 
@@ -222,14 +285,14 @@ export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNa
 
       {/* Responsive Next/Prev arrows - Positioned on sides without text collision */}
       <button
-        onClick={() => select((activeIndex - 1 + bikes.length) % bikes.length)}
+        onClick={() => select((activeIndex - 1 + bikes.length) % bikes.length, -1)}
         className="flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full border border-white/25 items-center justify-center text-white/80 hover:text-white hover:border-white/60 hover:bg-white/10 hover:scale-110 transition-all duration-300 cursor-pointer shadow-xl backdrop-blur-md"
         aria-label="Previous bike"
       >
         <ArrowIcon direction="prev" />
       </button>
       <button
-        onClick={() => select((activeIndex + 1) % bikes.length)}
+        onClick={() => select((activeIndex + 1) % bikes.length, 1)}
         className="flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full border border-white/25 items-center justify-center text-white/80 hover:text-white hover:border-white/60 hover:bg-white/10 hover:scale-110 transition-all duration-300 cursor-pointer shadow-xl backdrop-blur-md"
         aria-label="Next bike"
       >
@@ -238,6 +301,16 @@ export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNa
 
       {/* Bottom stat bar - Adaptive Grid on Mobile & Flex on Desktop */}
       <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 w-[94%] sm:w-[92%] max-w-4xl z-10">
+        {/* Mobile CTAs positioned on the bottom side above pagination dots */}
+        <div className="flex sm:hidden items-center justify-center gap-3 mb-2.5">
+          <HeroActions
+            compact
+            activeColor={active.color}
+            onOrderNow={handleOrderNowClick}
+            onExploreShop={() => onNavigateToShop && onNavigateToShop()}
+          />
+        </div>
+
         {/* Pagination dots above stat bar */}
         <div className="flex items-center justify-center gap-2 sm:gap-3 mb-2">
           {bikes.map((bike, i) => {
@@ -283,6 +356,6 @@ export default function BikeCarouselSection({ bikes, activeIndex, onSelect, onNa
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }

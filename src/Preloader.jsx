@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
+import { subscribeLoading } from './loadingTracker';
 
-// Circular wheel-outline loader: an SVG ring shaped like a bicycle wheel
-// (rim + spokes) draws itself in as an actual 0-100% counter ticks up,
-// tracking real page load instead of a canned animation. Sits above
-// everything until the window fires 'load', then fades out and unmounts.
+const MAX_PRELOADER_WAIT_MS = 2500;
+
+// Circular wheel-outline loader: tracks the first active bike (Ridge) via
+// Three.js DefaultLoadingManager + GLB download + shader compile, with a hard
+// 2.8s max timeout so the instant hero WebP poster is never blocked behind a hang.
 export default function Preloader() {
   const [percent, setPercent] = useState(0);
   const [done, setDone] = useState(false);
@@ -11,61 +13,52 @@ export default function Preloader() {
   const targetRef = useRef(0);
 
   useEffect(() => {
-    // Advance a soft "believable" progress target while real resources
-    // load, but never let the displayed number claim 100 until the
-    // window actually finishes loading.
     let raf;
-    const tick = () => {
+    let lastTime = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.1, Math.max(0.008, (now - lastTime) / 1000));
+      lastTime = now;
+
       setPercent((p) => {
         const target = targetRef.current;
-        const next = p + (target - p) * 0.08 + 0.15;
-        return Math.min(next, target);
+        if (target >= 100 && p >= 99.5) return 100;
+        const speed = target >= 100 ? 12 : 7;
+        const alpha = 1 - Math.exp(-speed * dt);
+        const next = p + (target - p) * alpha;
+        return target >= 100 && next >= 99 ? 100 : Math.min(next, target);
       });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 
-    const bump = setInterval(() => {
-      targetRef.current = Math.min(targetRef.current + Math.random() * 8, 90);
-    }, 220);
+    const unsubscribe = subscribeLoading((snapshot) => {
+      targetRef.current = Math.max(targetRef.current, snapshot.progress);
+    });
 
-    const finish = () => {
-      clearInterval(bump);
+    // Hard 2.8s fallback timeout so slow networks/GPUs never stall at 89%
+    const maxTimer = setTimeout(() => {
       targetRef.current = 100;
-    };
-
-    if (document.readyState === 'interactive' || document.readyState === 'complete') {
-      const t = setTimeout(finish, 600);
-      window.addEventListener('load', finish);
-      return () => {
-        clearTimeout(t);
-        cancelAnimationFrame(raf);
-        clearInterval(bump);
-        window.removeEventListener('load', finish);
-      };
-    } else {
-      window.addEventListener('DOMContentLoaded', () => setTimeout(finish, 600));
-      window.addEventListener('load', finish);
-    }
-
-    // Safety fallback: Never block user for more than 2 seconds
-    const safetyTimer = setTimeout(finish, 2000);
+      setPercent(100);
+    }, MAX_PRELOADER_WAIT_MS);
 
     return () => {
       cancelAnimationFrame(raf);
-      clearInterval(bump);
-      clearTimeout(safetyTimer);
-      window.removeEventListener('load', finish);
+      clearTimeout(maxTimer);
+      unsubscribe();
     };
   }, []);
 
   useEffect(() => {
     if (percent >= 100 && !done) {
       setDone(true);
-      const t = setTimeout(() => setHidden(true), 600);
-      return () => clearTimeout(t);
     }
   }, [percent, done]);
+
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setHidden(true), 400);
+    return () => clearTimeout(t);
+  }, [done]);
 
   if (hidden) return null;
 
@@ -76,7 +69,7 @@ export default function Preloader() {
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-black transition-opacity duration-600 ease-out ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-black transition-opacity duration-400 ease-out ${
         done ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
